@@ -69,7 +69,7 @@ export function createReadAloudRow(client: PluginClientContext) {
     playAudio: (audio) => client.playAudio(audio),
   });
 
-  return function ReadAloudRow({ agentId, item, theme }: Props) {
+  function ReadAloudRow({ agentId, item, theme }: Props) {
     // Stable across remounts, so a row scrolled back into view shows the reading in progress.
     const key = `${agentId}:${(item as { id?: string }).id ?? item.data.text.slice(0, 200)}`;
     const phase = usePhase(player, key);
@@ -181,5 +181,11 @@ export function createReadAloudRow(client: PluginClientContext) {
         ) : null}
       </View>
     );
+  }
+
+  return {
+    Component: ReadAloudRow,
+    /** Stops the reply that is reading, if any. Called when dictation starts. */
+    stopAll: () => player.stopAll(),
   };
 }

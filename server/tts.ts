@@ -40,7 +40,12 @@ export async function cancel({ session }: { session: string }): Promise<{ ok: bo
 
 const OPENAI_TIMEOUT_MS = 60_000;
 
-async function synthesizeOpenAi(voice: OpenAiVoice, text: string, session?: string): Promise<SpeechFile> {
+async function synthesizeOpenAi(
+  voice: OpenAiVoice,
+  text: string,
+  session?: string,
+  speed = 1,
+): Promise<SpeechFile> {
   if (!voice.apiKey) {
     throw new Error("OpenAI TTS is selected in Paseo's voice settings but no API key is configured");
   }
@@ -56,7 +61,13 @@ async function synthesizeOpenAi(voice: OpenAiVoice, text: string, session?: stri
     const response = await fetch(voice.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${voice.apiKey}` },
-      body: JSON.stringify({ model: voice.model, voice: voice.voice, input: text, response_format: "mp3" }),
+      body: JSON.stringify({
+        model: voice.model,
+        voice: voice.voice,
+        input: text,
+        response_format: "mp3",
+        ...(speed !== 1 ? { speed } : {}),
+      }),
       signal,
     });
     if (!response.ok) {
@@ -261,13 +272,18 @@ function encodeWav(samples: ArrayLike<number>, sampleRate: number, start = 0, en
   return buffer;
 }
 
-async function synthesizeLocal(voice: LocalVoice, text: string, session?: string): Promise<SpeechFile> {
+async function synthesizeLocal(
+  voice: LocalVoice,
+  text: string,
+  session?: string,
+  speed = 1,
+): Promise<SpeechFile> {
   const local = await localEngine(voice);
   // Chunks from a stopped press are skipped when their turn comes, so a new press isn't stuck
   // behind them.
   const run = queue.then(() => {
     if (isCancelled(session)) throw new Cancelled();
-    return local.generate(text, voice.speakerId, voice.speed);
+    return local.generate(text, voice.speakerId, voice.speed * speed);
   });
   queue = run.catch(() => undefined);
   const audio = await run;
@@ -279,12 +295,26 @@ async function synthesizeLocal(voice: LocalVoice, text: string, session?: string
   };
 }
 
-/** Speaks one chunk with the voice chosen in Paseo's voice settings. */
-export async function synthesize({ text, session }: { text: string; session?: string }): Promise<SpeechFile> {
+/**
+ * Speaks one chunk with the voice chosen in Paseo's voice settings.
+ * `speed` multiplies the voice's own speed (the Speed dropdown in plugin settings).
+ */
+export async function synthesize({
+  text,
+  session,
+  speed = 1,
+}: {
+  text: string;
+  session?: string;
+  speed?: number;
+}): Promise<SpeechFile> {
   if (!text.trim()) throw new Error("Nothing to read aloud");
   if (isCancelled(session)) throw new Cancelled();
   const voice = resolveVoice();
-  return voice.provider === "openai" ? synthesizeOpenAi(voice, text, session) : synthesizeLocal(voice, text, session);
+  const multiplier = Number.isFinite(speed) && speed > 0 ? speed : 1;
+  return voice.provider === "openai"
+    ? synthesizeOpenAi(voice, text, session, multiplier)
+    : synthesizeLocal(voice, text, session, multiplier);
 }
 
 const SPEAKING_SETTINGS = "Open Paseo Settings, choose Voice, and find Voice mode > Speaking.";

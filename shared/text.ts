@@ -94,9 +94,10 @@ function splitLong(sentence: string, size: number): string[] {
  * Splits text into short chunks so Stop takes effect quickly: Paseo plays clips through a queue
  * that cannot be interrupted mid-clip. The first chunk is kept especially short, and broken at a
  * comma when it can be, so speech starts as soon as possible; later chunks are prepared while
- * earlier ones play.
+ * earlier ones play. Keep them short enough that stopping never leaves more than a few seconds
+ * of speech playing.
  */
-export function toChunks(text: string, maxSize = 140, firstSize = 50): string[] {
+export function toChunks(text: string, maxSize = 60, firstSize = 45): string[] {
   const chunks: string[] = [];
   let current = "";
   const limit = () => (chunks.length ? maxSize : firstSize);
