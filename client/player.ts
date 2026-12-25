@@ -119,6 +119,10 @@ export function createPlayer(host: PlayerHost, options = PLAYER_DEFAULTS) {
     stop(key: string) {
       if (current?.run.key === key) stopRun(current.run);
     },
+    /** Stops whichever reply is reading, whatever its key. Used when dictation starts. */
+    stopAll() {
+      if (current) stopRun(current.run);
+    },
     phase(key: string): Phase {
       return current?.run.key === key ? current.phase : "idle";
     },

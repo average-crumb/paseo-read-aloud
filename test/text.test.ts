@@ -28,11 +28,11 @@ test("emoji are dropped and length is capped", () => {
   assert.equal(toSpeech("a".repeat(MAX_SPOKEN_CHARS + 50)).length, MAX_SPOKEN_CHARS);
 });
 
-test("first chunk is short so speech starts fast; later chunks fill up", () => {
+test("first chunk is short so speech starts fast; later chunks stay short so Stop lands fast", () => {
   const text = "Sure. " + "This sentence is here to fill the reply out a little bit more. ".repeat(6);
   const chunks = toChunks(text);
-  assert.ok(chunks[0].length <= 50, `first chunk too long: ${chunks[0].length}`);
-  for (const chunk of chunks.slice(1)) assert.ok(chunk.length <= 140, `chunk too long: ${chunk.length}`);
+  assert.ok(chunks[0].length <= 40, `first chunk too long: ${chunks[0].length}`);
+  for (const chunk of chunks.slice(1)) assert.ok(chunk.length <= 60, `chunk too long: ${chunk.length}`);
 });
 
 test("no text is lost, including words longer than a chunk", () => {
